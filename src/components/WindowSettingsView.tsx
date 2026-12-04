@@ -18,6 +18,7 @@ import {
   MeasurementSettings,
   PointPrecision,
   ProfileFormula,
+  SettingsBackupPayload,
   WindowSubCategory,
   WindowSystem,
 } from '../types/window';
@@ -27,6 +28,7 @@ import {
   validateFormula,
 } from '../utils/formulaEngine';
 import { formatMeasurement } from '../utils/inchDora';
+import { SettingsBackupSection } from './SettingsBackupSection';
 
 interface WindowSettingsViewProps {
   lang: Language;
@@ -40,6 +42,7 @@ interface WindowSettingsViewProps {
   onRestoreDefaults: () => void;
   onAddComponentType: (label: string) => void;
   onRemoveComponentType: (id: string) => void;
+  onRestoreSettingsOnly: (payload: SettingsBackupPayload) => void;
   onOpenKeyboard: (
     fieldLabel: string,
     initialUnits: number,
@@ -59,6 +62,7 @@ export const WindowSettingsView: React.FC<WindowSettingsViewProps> = ({
   onRestoreDefaults,
   onAddComponentType,
   onRemoveComponentType,
+  onRestoreSettingsOnly,
   onOpenKeyboard,
 }) => {
   const t = TRANSLATIONS[lang];
@@ -534,6 +538,15 @@ export const WindowSettingsView: React.FC<WindowSettingsViewProps> = ({
           </div>
         )}
       </section>
+
+      {/* Settings Backup & Restore (Download, Upload, GitHub Sync) */}
+      <SettingsBackupSection
+        lang={lang}
+        systems={systems}
+        componentTypes={componentTypes}
+        measurementSettings={measurementSettings}
+        onRestoreSettingsOnly={onRestoreSettingsOnly}
+      />
 
       {/* Component Types Manager (Add / Remove Custom Component Categories) */}
       {showTypeManager && (

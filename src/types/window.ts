@@ -215,3 +215,20 @@ export interface HistoryRecord {
   /** Snapshot of systems used so historical results remain accurate even if formulas change later */
   systemsSnapshot: WindowSystem[];
 }
+
+export interface SettingsBackupPayload {
+  app: 'MANAS_WINDOW_SETTINGS';
+  version: 1;
+  exportedAt: number;
+  systems: WindowSystem[];
+  componentTypes: ComponentTypeOption[];
+  measurementSettings: MeasurementSettings;
+  language: Language;
+}
+
+export interface GitHubBackupConfig {
+  username: string;
+  repo: string;
+  filePath: string;
+  branch: string;
+}

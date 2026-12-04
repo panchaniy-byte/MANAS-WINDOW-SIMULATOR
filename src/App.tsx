@@ -24,6 +24,7 @@ import {
   MeasurementSettings,
   NavTab,
   ProjectRecord,
+  SettingsBackupPayload,
   WindowEntry,
   WindowSystem,
 } from './types/window';
@@ -392,6 +393,28 @@ export default function App() {
     }
   };
 
+  // Replace ONLY configurable application settings — never touch projects, activeProjectId, or history
+  const handleRestoreSettingsOnly = (payload: SettingsBackupPayload) => {
+    setSystems(normalizeWindowSystems(payload.systems));
+    if (Array.isArray(payload.componentTypes) && payload.componentTypes.length > 0) {
+      setComponentTypes(payload.componentTypes);
+    }
+    if (payload.measurementSettings) {
+      setMeasurementSettings({
+        mode:
+          payload.measurementSettings.mode === 'point' ? 'point' : 'inch_dora',
+        pointPrecision:
+          payload.measurementSettings.pointPrecision === 'fixed2' ||
+          payload.measurementSettings.pointPrecision === 'fixed3'
+            ? payload.measurementSettings.pointPrecision
+            : 'auto',
+      });
+    }
+    if (payload.language === 'gu' || payload.language === 'en') {
+      setLang(payload.language);
+    }
+  };
+
   const navItems: { id: NavTab; label: string; icon: typeof Home }[] = [
     { id: 'home', label: t.navHome, icon: Home },
     { id: 'add', label: t.navAdd, icon: PlusSquare },
@@ -533,6 +556,7 @@ export default function App() {
             onRestoreDefaults={handleRestoreDefaults}
             onAddComponentType={handleAddComponentType}
             onRemoveComponentType={handleRemoveComponentType}
+            onRestoreSettingsOnly={handleRestoreSettingsOnly}
             onOpenKeyboard={openKeyboard}
           />
         )}

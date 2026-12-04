@@ -2,10 +2,12 @@ import { getDefaultWindowSystems } from '../data/defaultSystems';
 import {
   ActiveProject,
   ComponentTypeOption,
+  GitHubBackupConfig,
   HistoryRecord,
   Language,
   MeasurementSettings,
   ProjectRecord,
+  SettingsBackupPayload,
   WindowSystem,
 } from '../types/window';
 
@@ -18,6 +20,7 @@ const KEYS = {
   HISTORY: 'manas_wc_history_v1',
   LANG: 'manas_wc_lang_v1',
   MEASUREMENT: 'manas_wc_measurement_settings_v1',
+  GITHUB_CONFIG: 'manas_wc_github_config_v1',
 };
 
 export function getDefaultMeasurementSettings(): MeasurementSettings {
@@ -375,6 +378,192 @@ export function parseBackupPayload(jsonText: string): BackupPayload | null {
       return null;
     }
     return data as BackupPayload;
+  } catch {
+    return null;
+  }
+}
+
+export const SETTINGS_BACKUP_FILENAME = 'MANAS_Window_Settings_Backup.json';
+
+export function getDefaultGitHubBackupConfig(): GitHubBackupConfig {
+  return {
+    username: '',
+    repo: '',
+    filePath: SETTINGS_BACKUP_FILENAME,
+    branch: 'main',
+  };
+}
+
+export function loadGitHubBackupConfig(): GitHubBackupConfig {
+  const defaults = getDefaultGitHubBackupConfig();
+  try {
+    const raw = localStorage.getItem(KEYS.GITHUB_CONFIG);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    return {
+      username: typeof parsed.username === 'string' ? parsed.username.trim() : '',
+      repo: typeof parsed.repo === 'string' ? parsed.repo.trim() : '',
+      filePath:
+        typeof parsed.filePath === 'string' && parsed.filePath.trim()
+          ? parsed.filePath.trim().replace(/^\/+/, '')
+          : SETTINGS_BACKUP_FILENAME,
+      branch:
+        typeof parsed.branch === 'string' && parsed.branch.trim()
+          ? parsed.branch.trim()
+          : 'main',
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveGitHubBackupConfig(config: GitHubBackupConfig): void {
+  try {
+    localStorage.setItem(KEYS.GITHUB_CONFIG, JSON.stringify(config));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Exports ONLY configurable application settings.
+ * Never includes projects, party details, window entries, cutting summaries, or GitHub credentials.
+ */
+export function createSettingsBackupPayload(
+  systems: WindowSystem[],
+  componentTypes: ComponentTypeOption[],
+  measurementSettings: MeasurementSettings,
+  language: Language
+): SettingsBackupPayload {
+  return {
+    app: 'MANAS_WINDOW_SETTINGS',
+    version: 1,
+    exportedAt: Date.now(),
+    systems: JSON.parse(JSON.stringify(systems)),
+    componentTypes: JSON.parse(JSON.stringify(componentTypes)),
+    measurementSettings: {
+      mode: measurementSettings.mode === 'point' ? 'point' : 'inch_dora',
+      pointPrecision:
+        measurementSettings.pointPrecision === 'fixed2' ||
+        measurementSettings.pointPrecision === 'fixed3'
+          ? measurementSettings.pointPrecision
+          : 'auto',
+    },
+    language: language === 'gu' ? 'gu' : 'en',
+  };
+}
+
+function isValidComponentFormula(comp: unknown): boolean {
+  if (!comp || typeof comp !== 'object' || Array.isArray(comp)) return false;
+  const c = comp as Record<string, unknown>;
+  return (
+    typeof c.id === 'string' &&
+    c.id.trim().length > 0 &&
+    typeof c.category === 'string' &&
+    c.category.trim().length > 0 &&
+    typeof c.name === 'string' &&
+    typeof c.sizeFormula === 'string' &&
+    typeof c.qtyFormula === 'string'
+  );
+}
+
+function isValidWindowSystem(sys: unknown): boolean {
+  if (!sys || typeof sys !== 'object' || Array.isArray(sys)) return false;
+  const s = sys as Record<string, unknown>;
+  if (typeof s.id !== 'string' || !s.id.trim()) return false;
+  if (typeof s.name !== 'string' || !s.name.trim()) return false;
+
+  if (Array.isArray(s.subCategories) && s.subCategories.length > 0) {
+    return s.subCategories.every((sc) => {
+      if (!sc || typeof sc !== 'object' || Array.isArray(sc)) return false;
+      const sub = sc as Record<string, unknown>;
+      return (
+        typeof sub.id === 'string' &&
+        sub.id.trim().length > 0 &&
+        typeof sub.name === 'string' &&
+        sub.name.trim().length > 0 &&
+        Array.isArray(sub.components) &&
+        sub.components.every(isValidComponentFormula)
+      );
+    });
+  }
+
+  if (Array.isArray(s.components)) {
+    return s.components.every(isValidComponentFormula);
+  }
+
+  return false;
+}
+
+export function parseSettingsBackupPayload(
+  input: string | unknown
+): SettingsBackupPayload | null {
+  try {
+    const data =
+      typeof input === 'string' ? (JSON.parse(input) as unknown) : input;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const obj = data as Record<string, unknown>;
+
+    if (obj.app !== 'MANAS_WINDOW_SETTINGS' || obj.version !== 1) {
+      return null;
+    }
+
+    if (
+      !Array.isArray(obj.systems) ||
+      obj.systems.length === 0 ||
+      !obj.systems.every(isValidWindowSystem)
+    ) {
+      return null;
+    }
+
+    if (
+      !Array.isArray(obj.componentTypes) ||
+      obj.componentTypes.length === 0 ||
+      !obj.componentTypes.every((ct) => {
+        if (!ct || typeof ct !== 'object' || Array.isArray(ct)) return false;
+        const item = ct as Record<string, unknown>;
+        return (
+          typeof item.id === 'string' &&
+          item.id.trim().length > 0 &&
+          typeof item.labelEn === 'string' &&
+          typeof item.labelGu === 'string'
+        );
+      })
+    ) {
+      return null;
+    }
+
+    const ms = obj.measurementSettings as Record<string, unknown> | undefined;
+    if (
+      !ms ||
+      (ms.mode !== 'inch_dora' && ms.mode !== 'point') ||
+      (ms.pointPrecision !== 'auto' &&
+        ms.pointPrecision !== 'fixed2' &&
+        ms.pointPrecision !== 'fixed3')
+    ) {
+      return null;
+    }
+
+    if (obj.language !== 'en' && obj.language !== 'gu') {
+      return null;
+    }
+
+    return {
+      app: 'MANAS_WINDOW_SETTINGS',
+      version: 1,
+      exportedAt:
+        typeof obj.exportedAt === 'number' && Number.isFinite(obj.exportedAt)
+          ? obj.exportedAt
+          : Date.now(),
+      systems: normalizeWindowSystems(obj.systems as WindowSystem[]),
+      componentTypes: obj.componentTypes as ComponentTypeOption[],
+      measurementSettings: {
+        mode: ms.mode,
+        pointPrecision: ms.pointPrecision,
+      },
+      language: obj.language,
+    };
   } catch {
     return null;
   }

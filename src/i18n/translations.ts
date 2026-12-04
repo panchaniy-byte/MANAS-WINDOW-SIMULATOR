@@ -227,6 +227,63 @@ export const TRANSLATIONS = {
     formulaHelpText: 'Use W, H, numbers (e.g. 1.25) or Inch-Dora (e.g. 4⁴), brackets ( ), and + - * /',
     duplicateSystemBtn: 'Duplicate',
 
+    // Settings Backup & GitHub Sync
+    settingsBackupTitle: 'Settings Backup & Restore',
+    settingsBackupDesc:
+      'Back up or restore configurable window systems, formulas, component types, measurement method, and language. Projects, party data, and cutting summaries are never included or modified.',
+    downloadSettingsBtn: 'Download Settings',
+    uploadSettingsBtn: 'Upload Settings',
+    downloadFromGithubBtn: 'Download from GitHub',
+    pushToGithubBtn: 'Push Settings to GitHub',
+    openGithubRepoBtn: 'Open GitHub Repository',
+    directDownloadLinkLabel: 'Direct Settings JSON Link',
+    copyLinkBtn: 'Copy Link',
+    linkCopiedMsg: 'Direct settings link copied.',
+    githubConfigTitle: 'GitHub Repository Configuration',
+    githubConfigHint:
+      'Saved separately on this device and never included inside your settings backup JSON.',
+    githubUsernameLabel: 'GitHub Username',
+    githubUsernamePlaceholder: 'e.g. your-username',
+    githubRepoLabel: 'Repository Name',
+    githubRepoPlaceholder: 'e.g. manas-window-settings',
+    githubPathLabel: 'Backup File Path',
+    githubBranchLabel: 'Branch Name',
+    githubTokenReady: 'Server GitHub PAT configured',
+    githubTokenMissing: 'Server GITHUB_PAT not configured (required for Push)',
+    githubTokenChecking: 'Checking server GitHub status...',
+    githubSetupGuideToggle: 'Setup Instructions (GitHub Repo & PAT)',
+    githubSetupStep1:
+      '1. Create a GitHub repository (public or private) to store your settings JSON file.',
+    githubSetupStep2:
+      '2. Enter your GitHub Username, Repository Name, Backup File Path, and Branch above.',
+    githubSetupStep3:
+      '3. To enable "Push Settings to GitHub", create a GitHub Fine-Grained Personal Access Token (PAT) with Contents: Read and write permission for that repository.',
+    githubSetupStep4:
+      '4. Store that token as GITHUB_PAT in AI Studio Secrets or the server .env file (never in frontend code), then restart the server.',
+    settingsDownloadSuccess:
+      'MANAS_Window_Settings_Backup.json downloaded (settings only).',
+    settingsValidationError:
+      'Invalid or incompatible settings backup file. Existing settings were preserved.',
+    githubConfigIncomplete:
+      'Please enter both GitHub Username and Repository Name first.',
+    githubDownloadFailed:
+      'Could not download settings from GitHub. Check repository details or internet connection.',
+    githubPushCreated: 'Settings backup created on GitHub successfully.',
+    githubPushUpdated: 'Existing GitHub settings backup updated successfully.',
+    githubPushFailed: 'Failed to push settings to GitHub.',
+    settingsImportConfirmTitle: 'Replace Current Application Settings?',
+    settingsImportConfirmDesc:
+      'This will replace your current Window Systems, Component Types, Measurement Method, and Language. Saved Parties / Projects and window dimensions will NOT be changed.',
+    settingsImportSourceFile: 'Source: Local JSON File',
+    settingsImportSourceGithub: 'Source: GitHub Repository',
+    settingsImportSummarySystems: 'Window Systems',
+    settingsImportSummaryTypes: 'Component Types',
+    settingsImportSummaryMode: 'Measurement Mode',
+    settingsImportSummaryLang: 'Language',
+    settingsImportConfirmBtn: 'Confirm & Apply Settings',
+    settingsImportCancelBtn: 'Cancel',
+    settingsApplySuccess: 'Application settings updated successfully.',
+
     // History & Backup
     historyTitle: 'Calculation History & Backup',
     savedProjectsTitle: 'Saved Project History',
@@ -467,6 +524,63 @@ export const TRANSLATIONS = {
     insertPointVal: 'પોઇન્ટ માપ ઉમેરો',
     formulaHelpText: 'W, H, સંખ્યા (દા.ત. 1.25) અથવા ઇંચ-દોરા (દા.ત. 4⁴), કૌંસ ( ) અને + - * / વાપરો',
     duplicateSystemBtn: 'નકલ કરો',
+
+    // Settings Backup & GitHub Sync
+    settingsBackupTitle: 'સેટિંગ્સ બેકઅપ અને રીસ્ટોર',
+    settingsBackupDesc:
+      'વિન્ડો સિસ્ટમ્સ, ફોર્મ્યુલા, ભાગના પ્રકારો, માપવાની પદ્ધતિ અને ભાષાનો બેકઅપ લો અથવા રીસ્ટોર કરો. પ્રોજેક્ટ્સ, પાર્ટી માહિતી કે બારીના માપ ક્યારેય બદલાતા કે અપલોડ થતા નથી.',
+    downloadSettingsBtn: 'Download Settings',
+    uploadSettingsBtn: 'Upload Settings',
+    downloadFromGithubBtn: 'Download from GitHub',
+    pushToGithubBtn: 'Push Settings to GitHub',
+    openGithubRepoBtn: 'Open GitHub Repository',
+    directDownloadLinkLabel: 'સીધી સેટિંગ્સ JSON લિંક',
+    copyLinkBtn: 'લિંક કોપી કરો',
+    linkCopiedMsg: 'સેટિંગ્સ JSON લિંક કોપી થઈ ગઈ.',
+    githubConfigTitle: 'GitHub રિપોઝિટરી વિગતો',
+    githubConfigHint:
+      'આ વિગતો ડિવાઇસ પર અલગ સાચવવામાં આવે છે અને સેટિંગ્સ બેકઅપ ફાઇલમાં સામેલ થતી નથી.',
+    githubUsernameLabel: 'GitHub યુઝરનેમ',
+    githubUsernamePlaceholder: 'દા.ત. your-username',
+    githubRepoLabel: 'રિપોઝિટરીનું નામ',
+    githubRepoPlaceholder: 'દા.ત. manas-window-settings',
+    githubPathLabel: 'બેકઅપ ફાઇલ પાથ',
+    githubBranchLabel: 'બ્રાન્ચનું નામ',
+    githubTokenReady: 'સર્વર GitHub PAT સેટ કરેલ છે',
+    githubTokenMissing: 'સર્વર GITHUB_PAT સેટ નથી (Push માટે જરૂરી)',
+    githubTokenChecking: 'સર્વર GitHub સ્થિતિ તપાસી રહ્યું છે...',
+    githubSetupGuideToggle: 'સેટઅપ માર્ગદર્શિકા (GitHub Repo અને PAT)',
+    githubSetupStep1:
+      '1. તમારી સેટિંગ્સ JSON ફાઇલ સાચવવા માટે GitHub પર એક રિપોઝિટરી બનાવો.',
+    githubSetupStep2:
+      '2. ઉપર GitHub યુઝરનેમ, રિપોઝિટરી નામ, ફાઇલ પાથ અને બ્રાન્ચ દાખલ કરો.',
+    githubSetupStep3:
+      '3. "Push Settings to GitHub" વાપરવા માટે Contents: Read and write પરવાનગી સાથે GitHub Personal Access Token (PAT) બનાવો.',
+    githubSetupStep4:
+      '4. આ ટોકનને AI Studio Secrets અથવા સર્વર .env ફાઇલમાં GITHUB_PAT તરીકે સાચવો (ક્યારેય ફ્રન્ટએન્ડ કોડમાં નહીં).',
+    settingsDownloadSuccess:
+      'MANAS_Window_Settings_Backup.json ડાઉનલોડ થઈ (ફક્ત સેટિંગ્સ).',
+    settingsValidationError:
+      'અમાન્ય અથવા અસંગત સેટિંગ્સ બેકઅપ ફાઇલ. હાલના સેટિંગ્સ સુરક્ષિત રાખ્યા છે.',
+    githubConfigIncomplete:
+      'કૃપા કરીને પહેલાં GitHub યુઝરનેમ અને રિપોઝિટરીનું નામ દાખલ કરો.',
+    githubDownloadFailed:
+      'GitHub પરથી સેટિંગ્સ ડાઉનલોડ થઈ શકી નહીં. રિપોઝિટરી વિગતો અથવા ઇન્ટરનેટ તપાસો.',
+    githubPushCreated: 'GitHub પર નવી સેટિંગ્સ બેકઅપ ફાઇલ અપલોડ થઈ.',
+    githubPushUpdated: 'GitHub પરની હાલની સેટિંગ્સ બેકઅપ ફાઇલ અપડેટ થઈ.',
+    githubPushFailed: 'GitHub પર સેટિંગ્સ અપલોડ કરવામાં નિષ્ફળ.',
+    settingsImportConfirmTitle: 'હાલના એપ સેટિંગ્સ બદલવા છે?',
+    settingsImportConfirmDesc:
+      'આનાથી તમારી Window Systems, Component Types, Measurement Method અને Language બદલાઈ જશે. સાચવેલા Party / Projects અને બારીઓના માપ યથાવત રહેશે.',
+    settingsImportSourceFile: 'સ્ત્રોત: લોકલ JSON ફાઇલ',
+    settingsImportSourceGithub: 'સ્ત્રોત: GitHub રિપોઝિટરી',
+    settingsImportSummarySystems: 'વિન્ડો સિસ્ટમ્સ',
+    settingsImportSummaryTypes: 'કમ્પોનન્ટ પ્રકારો',
+    settingsImportSummaryMode: 'માપવાની પદ્ધતિ',
+    settingsImportSummaryLang: 'ભાષા',
+    settingsImportConfirmBtn: 'ખાતરી કરો અને સેટિંગ્સ લાગુ કરો',
+    settingsImportCancelBtn: 'રદ કરો',
+    settingsApplySuccess: 'એપ સેટિંગ્સ સફળતાપૂર્વક લાગુ થઈ ગયા.',
 
     // History & Backup
     historyTitle: 'ગણતરી ઇતિહાસ અને બેકઅપ',
