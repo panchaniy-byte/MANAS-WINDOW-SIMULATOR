@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Copy,
   Edit3,
+  Loader2,
   Minus,
   Plus,
   Trash2,
@@ -44,8 +45,8 @@ interface AddWindowViewProps {
     initialUnits: number,
     onConfirm: (units: number) => void
   ) => void;
-  onAddEntry: (projectId: string, entry: Omit<WindowEntry, 'id'>) => void;
-  onUpdateEntry: (projectId: string, entry: WindowEntry) => void;
+  onAddEntry: (projectId: string, entry: Omit<WindowEntry, 'id'>) => boolean;
+  onUpdateEntry: (projectId: string, entry: WindowEntry) => boolean;
   onDuplicateEntry: (projectId: string, entry: WindowEntry) => void;
   onDeleteEntry: (projectId: string, id: string) => void;
   onClearProject: (projectId: string) => void;
@@ -99,17 +100,45 @@ export const AddWindowView: React.FC<AddWindowViewProps> = ({
   const [subCategoryId, setSubCategoryId] = useState<string>(
     systems[0]?.subCategories?.[0]?.id || ''
   );
-  const [widthUnits, setWidthUnits] = useState<number>(48 * 16);
-  const [heightUnits, setHeightUnits] = useState<number>(48 * 16);
+  const [widthUnits, setWidthUnits] = useState<number>(0);
+  const [heightUnits, setHeightUnits] = useState<number>(0);
   const [qty, setQty] = useState<number>(1);
   const [formError, setFormError] = useState<string | null>(null);
+  const [addStatus, setAddStatus] = useState<'idle' | 'adding' | 'success'>(
+    'idle'
+  );
   const [confirmClear, setConfirmClear] = useState(false);
+
+  const processingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearFeedbackTimers = () => {
+    if (processingTimerRef.current) {
+      clearTimeout(processingTimerRef.current);
+      processingTimerRef.current = null;
+    }
+    if (successTimerRef.current) {
+      clearTimeout(successTimerRef.current);
+      successTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      clearFeedbackTimers();
+    };
+  }, []);
 
   // Sync suggested window number and clear edit state when switching Party / Project
   useEffect(() => {
+    clearFeedbackTimers();
     setEditingId(null);
     setConfirmClear(false);
     setFormError(null);
+    setAddStatus('idle');
+    setWidthUnits(0);
+    setHeightUnits(0);
+    setQty(1);
     setName(getNextWindowNumber(selectedProject?.entries || []));
   }, [selectedProjectId]);
 
@@ -163,6 +192,8 @@ export const AddWindowView: React.FC<AddWindowViewProps> = ({
   const resetForm = (entriesForNext = activeEntries) => {
     setEditingId(null);
     setName(getNextWindowNumber(entriesForNext));
+    setWidthUnits(0);
+    setHeightUnits(0);
     setQty(1);
     setFormError(null);
   };
@@ -190,55 +221,101 @@ export const AddWindowView: React.FC<AddWindowViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (addStatus === 'adding') return;
+
     if (!selectedProject) {
+      setAddStatus('idle');
       setFormError(t.partyRequiredError);
       return;
     }
 
     const resolvedName = name.trim() || getNextWindowNumber(activeEntries);
     if (!resolvedName) {
+      setAddStatus('idle');
       setFormError(t.enterWindowNumber);
       nameInputRef.current?.focus();
       return;
     }
     if (widthUnits <= 0 || heightUnits <= 0) {
+      setAddStatus('idle');
       setFormError(t.enterValidDimensions);
       return;
     }
-    setFormError(null);
-    const resolvedSystemId = selectedSystem?.id || systemId;
-    const resolvedSubCategoryId = selectedSubCategory?.id;
 
-    if (editingId) {
-      onUpdateEntry(selectedProject.id, {
-        id: editingId,
-        name: resolvedName,
-        systemId: resolvedSystemId,
-        subCategoryId: resolvedSubCategoryId,
-        widthUnits,
-        heightUnits,
-        qty: Math.max(1, qty),
-      });
-      resetForm(activeEntries);
-    } else {
-      const nextEntriesPreview = [
-        ...activeEntries,
-        { id: 'tmp', name: resolvedName } as WindowEntry,
-      ];
-      onAddEntry(selectedProject.id, {
-        name: resolvedName,
-        systemId: resolvedSystemId,
-        subCategoryId: resolvedSubCategoryId,
-        widthUnits,
-        heightUnits,
-        qty: Math.max(1, qty),
-      });
-      setName(getNextWindowNumber(nextEntriesPreview));
-      setQty(1);
+    const resolvedSystemId = selectedSystem?.id || systemId;
+    if (!resolvedSystemId) {
+      setAddStatus('idle');
+      setFormError(t.addWindowFailedError);
+      return;
     }
+
+    clearFeedbackTimers();
+    setFormError(null);
+    setAddStatus('adding');
+
+    const resolvedSubCategoryId = selectedSubCategory?.id;
+    const targetProjectId = selectedProject.id;
+    const resolvedQty = Math.max(1, qty);
+
+    processingTimerRef.current = setTimeout(() => {
+      processingTimerRef.current = null;
+      let succeeded = false;
+
+      try {
+        if (editingId) {
+          succeeded = onUpdateEntry(targetProjectId, {
+            id: editingId,
+            name: resolvedName,
+            systemId: resolvedSystemId,
+            subCategoryId: resolvedSubCategoryId,
+            widthUnits,
+            heightUnits,
+            qty: resolvedQty,
+          });
+        } else {
+          succeeded = onAddEntry(targetProjectId, {
+            name: resolvedName,
+            systemId: resolvedSystemId,
+            subCategoryId: resolvedSubCategoryId,
+            widthUnits,
+            heightUnits,
+            qty: resolvedQty,
+          });
+        }
+      } catch {
+        succeeded = false;
+      }
+
+      if (!succeeded) {
+        setAddStatus('idle');
+        setFormError(t.addWindowFailedError);
+        return;
+      }
+
+      if (editingId) {
+        resetForm(activeEntries);
+      } else {
+        const nextEntriesPreview = [
+          ...activeEntries,
+          { id: 'tmp', name: resolvedName } as WindowEntry,
+        ];
+        setName(getNextWindowNumber(nextEntriesPreview));
+        setWidthUnits(0);
+        setHeightUnits(0);
+        setQty(1);
+      }
+
+      setAddStatus('success');
+      successTimerRef.current = setTimeout(() => {
+        successTimerRef.current = null;
+        setAddStatus('idle');
+      }, 1800);
+    }, 150);
   };
 
   const startEdit = (entry: WindowEntry) => {
+    clearFeedbackTimers();
+    setAddStatus('idle');
     setEditingId(entry.id);
     setName(entry.name);
     setSystemId(entry.systemId);
@@ -626,58 +703,66 @@ export const AddWindowView: React.FC<AddWindowViewProps> = ({
                 <label className="block text-xs font-semibold text-[#475569] mb-1.5">
                   {t.widthLabel}
                 </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenKeyboard(t.widthLabel, widthUnits, (u) => {
-                      setWidthUnits(u);
-                      setFormError(null);
-                    })
-                  }
-                  className="w-full h-14 px-4 rounded-xl bg-[#F8FAFC] border-2 border-[#CBD5E1] hover:border-[#0F766E] focus:border-[#0F766E] transition-colors flex items-center justify-between text-left"
-                >
-                  <span className="text-xl font-bold text-[#0F172A] tabular-nums">
-                    {widthUnits > 0
-                      ? formatMeasurement(widthUnits, measurementSettings)
-                      : '0'}
-                  </span>
-                  <Calculator className="w-4 h-4 text-[#0F766E] shrink-0" />
-                </button>
-                <p className="text-[11px] text-[#64748B] mt-1">
-                  {measurementSettings.mode === 'point'
-                    ? t.tapToEnterPoint
-                    : t.tapToEnter}
-                </p>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenKeyboard(t.widthLabel, widthUnits, (u) => {
+                        setWidthUnits(u);
+                        setFormError(null);
+                      })
+                    }
+                    className="w-full h-14 px-4 rounded-xl bg-[#F8FAFC] border-2 border-[#CBD5E1] hover:border-[#0F766E] focus:border-[#0F766E] transition-colors flex items-center justify-between text-left"
+                  >
+                    {widthUnits > 0 ? (
+                      <span className="text-xl font-bold text-[#0F172A] tabular-nums truncate">
+                        {formatMeasurement(widthUnits, measurementSettings)}
+                      </span>
+                    ) : (
+                      <span className="text-sm sm:text-base font-medium text-[#94A3B8] truncate">
+                        {t.enterWidthPlaceholder}
+                      </span>
+                    )}
+                    <Calculator className="w-4 h-4 text-[#0F766E] shrink-0" />
+                  </button>
+                  <p className="text-[11px] text-[#64748B] mt-1">
+                    {measurementSettings.mode === 'point'
+                      ? t.tapToEnterPoint
+                      : t.tapToEnter}
+                  </p>
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#475569] mb-1.5">
-                  {t.heightLabel}
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenKeyboard(t.heightLabel, heightUnits, (u) => {
-                      setHeightUnits(u);
-                      setFormError(null);
-                    })
-                  }
-                  className="w-full h-14 px-4 rounded-xl bg-[#F8FAFC] border-2 border-[#CBD5E1] hover:border-[#0F766E] focus:border-[#0F766E] transition-colors flex items-center justify-between text-left"
-                >
-                  <span className="text-xl font-bold text-[#0F172A] tabular-nums">
-                    {heightUnits > 0
-                      ? formatMeasurement(heightUnits, measurementSettings)
-                      : '0'}
-                  </span>
-                  <Calculator className="w-4 h-4 text-[#0F766E] shrink-0" />
-                </button>
-                <p className="text-[11px] text-[#64748B] mt-1">
-                  {measurementSettings.mode === 'point'
-                    ? t.tapToEnterPoint
-                    : t.tapToEnter}
-                </p>
+                <div>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1.5">
+                    {t.heightLabel}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenKeyboard(t.heightLabel, heightUnits, (u) => {
+                        setHeightUnits(u);
+                        setFormError(null);
+                      })
+                    }
+                    className="w-full h-14 px-4 rounded-xl bg-[#F8FAFC] border-2 border-[#CBD5E1] hover:border-[#0F766E] focus:border-[#0F766E] transition-colors flex items-center justify-between text-left"
+                  >
+                    {heightUnits > 0 ? (
+                      <span className="text-xl font-bold text-[#0F172A] tabular-nums truncate">
+                        {formatMeasurement(heightUnits, measurementSettings)}
+                      </span>
+                    ) : (
+                      <span className="text-sm sm:text-base font-medium text-[#94A3B8] truncate">
+                        {t.enterHeightPlaceholder}
+                      </span>
+                    )}
+                    <Calculator className="w-4 h-4 text-[#0F766E] shrink-0" />
+                  </button>
+                  <p className="text-[11px] text-[#64748B] mt-1">
+                    {measurementSettings.mode === 'point'
+                      ? t.tapToEnterPoint
+                      : t.tapToEnter}
+                  </p>
+                </div>
               </div>
-            </div>
 
             {/* Quantity */}
             <div>
@@ -724,15 +809,30 @@ export const AddWindowView: React.FC<AddWindowViewProps> = ({
 
           <button
             type="submit"
-            disabled={!selectedProject}
+            disabled={!selectedProject || addStatus === 'adding'}
             className={`w-full h-12 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${
-              selectedProject
-                ? 'bg-[#0F766E] text-white hover:bg-[#115E59]'
-                : 'bg-[#E2E8F0] text-[#64748B] cursor-not-allowed'
+              !selectedProject
+                ? 'bg-[#E2E8F0] text-[#64748B] cursor-not-allowed'
+                : addStatus === 'success'
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-600'
+                  : addStatus === 'adding'
+                    ? 'bg-[#0F766E]/80 text-white cursor-wait'
+                    : 'bg-[#0F766E] text-white hover:bg-[#115E59]'
             }`}
           >
-            <Plus className="w-4 h-4" />
-            <span>{editingId ? t.updateWindowBtn : t.addWindowBtn}</span>
+            {addStatus === 'adding' ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{t.addingWindowBtn}</span>
+              </>
+            ) : addStatus === 'success' ? (
+              <span>{t.windowAddedBtn}</span>
+            ) : (
+              <>
+                <Plus className="w-4 h-4" />
+                <span>{editingId ? t.updateWindowBtn : t.addWindowBtn}</span>
+              </>
+            )}
           </button>
         </form>
 
@@ -743,8 +843,14 @@ export const AddWindowView: React.FC<AddWindowViewProps> = ({
               {t.livePreviewTitle}
             </h2>
             <span className="text-xs font-mono font-semibold text-[#0F766E] tabular-nums">
-              {formatMeasurement(widthUnits, measurementSettings)} ×{' '}
-              {formatMeasurement(heightUnits, measurementSettings)} · Qty {qty}
+              {widthUnits > 0
+                ? formatMeasurement(widthUnits, measurementSettings)
+                : '—'}{' '}
+              ×{' '}
+              {heightUnits > 0
+                ? formatMeasurement(heightUnits, measurementSettings)
+                : '—'}{' '}
+              · Qty {qty}
             </span>
           </div>
 

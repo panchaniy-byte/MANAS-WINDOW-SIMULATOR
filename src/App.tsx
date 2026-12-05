@@ -201,31 +201,57 @@ export default function App() {
   };
 
   // Project window handlers (scoped strictly by explicit projectId — never save without a Party / Project)
-  const handleAddEntry = (projectId: string, entry: Omit<WindowEntry, 'id'>) => {
-    if (!projectId) return;
-    mutateProjectById(projectId, (prev) => {
-      const resolvedName =
-        entry.name.trim() || getNextWindowNumber(prev.entries);
-      const created: WindowEntry = {
-        ...entry,
-        name: resolvedName,
-        id: `win_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      };
-      return {
-        ...prev,
-        entries: [...prev.entries, created],
-        updatedAt: Date.now(),
-      };
-    });
+  const handleAddEntry = (
+    projectId: string,
+    entry: Omit<WindowEntry, 'id'>
+  ): boolean => {
+    if (!projectId) return false;
+    const targetProject = projects.find((p) => p.id === projectId);
+    if (!targetProject) return false;
+    if (
+      !entry.systemId ||
+      entry.widthUnits <= 0 ||
+      entry.heightUnits <= 0 ||
+      entry.qty <= 0
+    ) {
+      return false;
+    }
+    const resolvedName =
+      entry.name.trim() || getNextWindowNumber(targetProject.entries);
+    const created: WindowEntry = {
+      ...entry,
+      name: resolvedName,
+      id: `win_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    };
+    mutateProjectById(projectId, (prev) => ({
+      ...prev,
+      entries: [...prev.entries, created],
+      updatedAt: Date.now(),
+    }));
+    return true;
   };
 
-  const handleUpdateEntry = (projectId: string, updated: WindowEntry) => {
-    if (!projectId) return;
+  const handleUpdateEntry = (
+    projectId: string,
+    updated: WindowEntry
+  ): boolean => {
+    if (!projectId) return false;
+    const targetProject = projects.find((p) => p.id === projectId);
+    if (!targetProject) return false;
+    if (
+      !updated.systemId ||
+      updated.widthUnits <= 0 ||
+      updated.heightUnits <= 0 ||
+      updated.qty <= 0
+    ) {
+      return false;
+    }
     mutateProjectById(projectId, (prev) => ({
       ...prev,
       entries: prev.entries.map((e) => (e.id === updated.id ? updated : e)),
       updatedAt: Date.now(),
     }));
+    return true;
   };
 
   const handleDuplicateEntry = (projectId: string, entry: WindowEntry) => {
