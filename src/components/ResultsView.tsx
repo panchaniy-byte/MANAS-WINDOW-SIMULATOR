@@ -435,25 +435,30 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                     className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-5 print-break-inside-avoid"
                   >
                     {/* Window Header & Dimensions */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
-                      <div>
-                        <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
-                          #{index + 1} · {win.entry.name}
-                        </h2>
-                        <p className="text-xs text-[#64748B] mt-0.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E2E8F0]">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold font-mono tabular-nums shrink-0">
+                            #{index + 1}
+                          </span>
+                          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight break-words">
+                            {win.entry.name}
+                          </h2>
+                        </div>
+                        <p className="text-xs text-[#64748B]">
                           {win.system?.name || '—'}
                           {win.subCategory ? ` · ${win.subCategory.name}` : ''}{' '}
                           · {t.qtyLabel}:{' '}
-                          <strong className="text-[#0F172A]">
+                          <strong className="font-bold text-[#0F172A]">
                             {win.entry.qty}
                           </strong>
                         </p>
                       </div>
-                      <div className="bg-[#F0FDFA] border border-[#99F6E4] rounded-xl px-3.5 py-2 shrink-0">
+                      <div className="bg-[#F0FDFA] border border-[#99F6E4] rounded-xl px-4 py-2.5 shrink-0">
                         <span className="text-[11px] font-semibold text-[#0F766E] block">
                           {t.colGlassSize}
                         </span>
-                        <span className="text-sm sm:text-base font-mono font-bold text-[#0F172A] tabular-nums">
+                        <span className="text-base sm:text-lg font-mono font-bold text-[#0F172A] tabular-nums">
                           {formatMeasurement(
                             win.entry.widthUnits,
                             measurementSettings
@@ -480,7 +485,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                                 <th className="py-2.5 px-3 font-bold">
                                   {t.colProfileComponentName}
                                 </th>
-                                <th className="py-2.5 px-2 font-bold">
+                                <th className="py-2.5 px-2 text-[11px] font-medium text-[#64748B]">
                                   {t.colProfileType}
                                 </th>
                                 <th className="py-2.5 px-2 font-bold">
@@ -516,7 +521,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                                     <td className="py-2.5 px-3 font-semibold text-[#0F172A]">
                                       {item.name}
                                     </td>
-                                    <td className="py-2.5 px-2 text-xs font-medium text-[#0F766E] whitespace-nowrap">
+                                    <td className="py-2.5 px-2 text-[11px] font-normal text-[#64748B] whitespace-nowrap">
                                       {getCategoryLabel(
                                         item.category,
                                         lang,
@@ -721,7 +726,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                             <th className="py-3 px-3 font-bold">
                               {t.colProfileComponentName}
                             </th>
-                            <th className="py-3 px-2 font-bold">
+                            <th className="py-3 px-2 text-[11px] font-medium text-[#64748B]">
                               {t.colProfileType}
                             </th>
                             <th className="py-3 px-2 font-bold text-right">
@@ -744,17 +749,17 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                             return (
                               <tr key={row.key} className="hover:bg-[#F8FAFC]">
                                 <td className="py-3 px-3">
-                                  <div className="font-semibold text-[#0F172A]">
+                                  <div className="text-sm font-extrabold text-[#0F172A]">
+                                    {formatWinRefs(row.windowRefs)}
+                                  </div>
+                                  <div className="text-xs font-semibold text-[#334155] mt-0.5">
                                     {row.profileName}
                                   </div>
                                   <div className="text-[11px] text-[#64748B]">
-                                    {row.seriesName} ·{' '}
-                                    <span className="font-semibold text-[#334155]">
-                                      {formatWinRefs(row.windowRefs)}
-                                    </span>
+                                    {row.seriesName}
                                   </div>
                                 </td>
-                                <td className="py-3 px-2 text-xs font-semibold text-[#0F766E] whitespace-nowrap">
+                                <td className="py-3 px-2 text-[11px] font-normal text-[#64748B] whitespace-nowrap">
                                   {getCategoryLabel(
                                     row.category,
                                     lang,
@@ -863,14 +868,14 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                           {components.glassRows.map((row) => (
                             <tr key={row.key} className="hover:bg-[#F8FAFC]">
                               <td className="py-3 px-3">
-                                <div className="font-semibold text-[#0F172A]">
+                                <div className="text-sm font-extrabold text-[#0F172A]">
+                                  {formatWinRefs(row.windowRefs)}
+                                </div>
+                                <div className="text-xs font-semibold text-[#334155] mt-0.5">
                                   {row.componentName}
                                 </div>
                                 <div className="text-[11px] text-[#64748B]">
-                                  {row.seriesName} ·{' '}
-                                  <span className="font-semibold text-[#334155]">
-                                    {formatWinRefs(row.windowRefs)}
-                                  </span>
+                                  {row.seriesName}
                                 </div>
                               </td>
                               <td className="py-3 px-2 text-right font-mono tabular-nums whitespace-nowrap">
